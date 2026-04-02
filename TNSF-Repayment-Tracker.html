@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TNSF Repayment Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #0C2D5A;
+  --navy-mid: #185FA5;
+  --navy-light: #E6F1FB;
+  --gold: #BA7517;
+  --gold-light: #FAC775;
+  --gold-pale: #FAEEDA;
+  --teal: #0F6E56;
+  --teal-light: #9FE1CB;
+  --teal-pale: #E1F5EE;
+  --coral: #D85A30;
+  --coral-light: #F5C4B3;
+  --coral-pale: #FAECE7;
+  --red: #A32D2D;
+  --red-light: #F7C1C1;
+  --red-pale: #FCEBEB;
+  --ink: #1a1a2e;
+  --ink-mid: #3d3d5c;
+  --ink-soft: #6b6b8a;
+  --surface: #ffffff;
+  --surface-2: #f6f7fb;
+  --surface-3: #eef0f7;
+  --border: rgba(12,45,90,0.09);
+  --border-mid: rgba(12,45,90,0.16);
+  --radius: 10px;
+  --radius-sm: 7px;
+}
+html, body { height: 100%; background: var(--surface-2); font-family: 'DM Sans', sans-serif; color: var(--ink); }
+
+/* LAYOUT */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.app-label { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+.app-title { font-size: 18px; font-weight: 600; color: #fff; letter-spacing: -0.02em; line-height: 1.2; }
+.app-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+.summary-cards { padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sum-card {
+  background: rgba(255,255,255,0.07);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sum-label { font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.04em; }
+.sum-num { font-size: 22px; font-weight: 600; color: #fff; font-family: 'DM Mono', monospace; }
+.sum-num.overdue { color: #F7C1C1; }
+.sum-num.soon { color: var(--gold-light); }
+
+.sidebar-section-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  padding: 12px 16px 6px;
+}
+.nav-tabs { padding: 0 10px; }
+.nav-tab {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: rgba(255,255,255,0.55);
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  margin-bottom: 2px;
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+}
+.nav-tab:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.8); }
+.nav-tab.active { background: rgba(255,255,255,0.12); color: #fff; font-weight: 500; }
+
+.filter-section { padding: 8px 10px; flex: 1; overflow-y: auto; }
+.filter-section::-webkit-scrollbar { width: 4px; }
+.filter-section::-webkit-scrollbar-track { background: transparent; }
+.filter-section::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+.chip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 0.5px solid rgba(255,255,255,0.1);
+  cursor: pointer;
+  color: rgba(255,255,255,0.4);
+  background: transparent;
+  margin-bottom: 3px;
+  transition: all 0.15s;
+}
+.chip:hover { background: rgba(255,255,255,0.06); }
+.chip.on-q  { background: rgba(24,95,165,0.35); border-color: #378ADD; color: #B5D4F4; }
+.chip.on-sa { background: rgba(15,110,86,0.35); border-color: #1D9E75; color: #9FE1CB; }
+.chip.on-an { background: rgba(186,117,23,0.3); border-color: #BA7517; color: var(--gold-light); }
+.chip.on-ap { background: rgba(216,90,48,0.3); border-color: #D85A30; color: var(--coral-light); }
+
+.today-footer {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+  font-family: 'DM Mono', monospace;
+}
+
+/* MAIN CONTENT */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.main-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  flex-shrink: 0;
+}
+.page-title { font-size: 15px; font-weight: 500; color: var(--ink); }
+.month-nav { display: flex; align-items: center; gap: 4px; }
+.mnav-btn {
+  background: var(--surface-2);
+  border: 0.5px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  padding: 6px 13px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-mid);
+  transition: background 0.12s;
+}
+.mnav-btn:hover { background: var(--surface-3); }
+.month-label { font-size: 14px; font-weight: 500; color: var(--ink); min-width: 150px; text-align: center; }
+.today-btn {
+  background: var(--navy-light);
+  border: 0.5px solid var(--navy-mid);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--navy-mid);
+  font-family: 'DM Sans', sans-serif;
+  margin-left: 8px;
+  transition: background 0.12s;
+}
+.today-btn:hover { background: #d0e6f8; }
+
+.main-scroll { flex: 1; overflow-y: auto; padding: 24px 28px; }
+.main-scroll::-webkit-scrollbar { width: 6px; }
+.main-scroll::-webkit-scrollbar-track { background: transparent; }
+.main-scroll::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 4px; }
+
+/* CALENDAR */
+.cal-wrap { max-width: 900px; }
+.legend-row { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-soft); }
+.leg-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+.day-headers {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 6px;
+}
+.dh { font-size: 11px; color: var(--ink-soft); text-align: center; padding: 4px 0 8px; letter-spacing: 0.04em; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.day-cell {
+  min-height: 88px;
+  border-radius: var(--radius);
+  padding: 8px 7px 6px;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  position: relative;
+  transition: box-shadow 0.12s;
+}
+.day-cell:hover { box-shadow: 0 2px 12px rgba(12,45,90,0.08); }
+.day-cell.other-month { background: var(--surface-2); border-color: transparent; }
+.day-cell.today { border: 1.5px solid var(--navy-mid); }
+.day-cell.has-overdue { background: #fff6f6; }
+.day-num { font-size: 12px; color: var(--ink-soft); margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+.day-cell.today .day-num {
+  color: #fff;
+  background: var(--navy-mid);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.ev {
+  font-size: 10px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  font-weight: 500;
+  cursor: default;
+}
+.ev-q  { background: var(--navy-light); color: var(--navy); }
+.ev-sa { background: var(--teal-pale);  color: var(--teal); }
+.ev-an { background: var(--gold-pale);  color: var(--gold); }
+.ev-ap { background: var(--coral-pale); color: var(--coral); }
+.ev-more { font-size: 9px; color: var(--ink-soft); padding: 1px 4px; }
+
+/* UPCOMING */
+.upcoming-wrap { max-width: 720px; }
+.section-group { margin-bottom: 28px; }
+.group-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 0.5px solid var(--border);
+}
+.group-label.overdue-lbl { color: var(--red); }
+
+.evt-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+.evt-card.overdue-card { background: #fff8f8; border-color: #f0c0c0; }
+.evt-stripe { width: 3px; height: 34px; border-radius: 3px; flex-shrink: 0; }
+.evt-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+.evt-meta { font-size: 11px; color: var(--ink-soft); }
+.evt-info { flex: 1; }
+.evt-right { text-align: right; }
+.evt-date { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--ink-mid); margin-bottom: 4px; }
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.badge-overdue { background: var(--red-pale); color: var(--red); }
+.badge-soon    { background: var(--gold-pale); color: var(--gold); }
+.badge-ok      { background: var(--navy-light); color: var(--navy-mid); }
+
+/* APPL */
+.appl-wrap { max-width: 700px; }
+.appl-table {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.appl-thead {
+  display: grid;
+  grid-template-columns: 48px 1fr 130px 90px;
+  padding: 10px 16px;
+  background: var(--surface-2);
+  border-bottom: 0.5px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.appl-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 130px 90px;
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--border);
+  align-items: center;
+  transition: background 0.1s;
+}
+.appl-row:last-child { border-bottom: none; }
+.appl-row:hover { background: var(--surface-2); }
+.appl-row.past { opacity: 0.38; }
+.appl-row.current { background: var(--coral-pale); }
+.appl-row.current:hover { background: #f9ddd0; }
+.appl-q { font-size: 12px; font-family: 'DM Mono', monospace; font-weight: 500; color: var(--coral); }
+.appl-period { font-size: 12px; color: var(--ink-soft); }
+.appl-date { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--ink-mid); }
+.appl-rate { font-size: 12px; font-weight: 500; text-align: right; }
+.rate-zero { color: var(--ink-soft); }
+.rate-six  { color: var(--navy-mid); }
+.rate-ten  { color: var(--teal); }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--ink-soft); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="app-label">TNSF · TNIFMC</div>
+      <div class="app-title">Repayment<br>Tracker</div>
+      <div class="app-sub" id="todayDisplay"></div>
+    </div>
+
+    <div class="summary-cards">
+      <div class="sum-card">
+        <div class="sum-label">Overdue</div>
+        <div class="sum-num overdue" id="sumOverdue">0</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">Due in ≤30 days</div>
+        <div class="sum-num soon" id="sumSoon">0</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-label">This month</div>
+        <div class="sum-num" id="sumMonth">0</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Views</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('calendar',this)">📅  Calendar</button>
+      <button class="nav-tab" onclick="switchTab('upcoming',this)">🔔  Upcoming</button>
+      <button class="nav-tab" onclick="switchTab('appl',this)">📊  APPL Schedule</button>
+    </div>
+
+    <div class="sidebar-section-label">Projects</div>
+    <div class="filter-section" id="filterSection"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="main-header">
+      <div class="page-title" id="pageTitle">Calendar</div>
+      <div class="month-nav" id="monthNavBar">
+        <button class="mnav-btn" onclick="changeMonth(-1)">&#8592;</button>
+        <span class="month-label" id="monthLabel"></span>
+        <button class="mnav-btn" onclick="changeMonth(1)">&#8594;</button>
+        <button class="today-btn" onclick="goToday()">Today</button>
+      </div>
+    </div>
+
+    <div class="main-scroll" id="mainScroll">
+      <div id="tab-calendar"></div>
+      <div id="tab-upcoming" style="display:none;"></div>
+      <div id="tab-appl"     style="display:none;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TODAY = new Date();
+TODAY.setHours(0,0,0,0);
+document.getElementById('todayDisplay').textContent =
+  TODAY.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const APPL_SCHEDULE = [
+  {q:'Q1',  from:'02 Sep 2024',to:'30 Nov 2024',end:new Date(2024,10,30),rate:'0%',rc:'zero'},
+  {q:'Q2',  from:'01 Dec 2024',to:'28 Feb 2025',end:new Date(2025,1,28), rate:'0%',rc:'zero'},
+  {q:'Q3',  from:'01 Mar 2025',to:'31 May 2025',end:new Date(2025,4,31), rate:'0%',rc:'zero'},
+  {q:'Q4',  from:'01 Jun 2025',to:'31 Aug 2025',end:new Date(2025,7,31), rate:'0%',rc:'zero'},
+  {q:'Q5',  from:'01 Sep 2025',to:'30 Nov 2025',end:new Date(2025,10,30),rate:'6% p.a.',rc:'six'},
+  {q:'Q6',  from:'01 Dec 2025',to:'28 Feb 2026',end:new Date(2026,1,28), rate:'6% p.a.',rc:'six'},
+  {q:'Q7',  from:'01 Mar 2026',to:'31 May 2026',end:new Date(2026,4,31), rate:'6% p.a.',rc:'six'},
+  {q:'Q8',  from:'01 Jun 2026',to:'31 Aug 2026',end:new Date(2026,7,31), rate:'6% p.a.',rc:'six'},
+  {q:'Q9',  from:'01 Sep 2026',to:'30 Nov 2026',end:new Date(2026,10,30),rate:'10% p.a.',rc:'ten'},
+  {q:'Q10', from:'01 Dec 2026',to:'28 Feb 2027',end:new Date(2027,1,28), rate:'10% p.a.',rc:'ten'},
+  {q:'Q11', from:'01 Mar 2027',to:'31 May 2027',end:new Date(2027,4,31), rate:'10% p.a.',rc:'ten'},
+  {q:'Q12', from:'01 Jun 2027',to:'31 Aug 2027',end:new Date(2027,7,31), rate:'10% p.a.',rc:'ten'},
+  {q:'Q13', from:'01 Sep 2027',to:'30 Nov 2027',end:new Date(2027,10,30),rate:'10% p.a.',rc:'ten'},
+  {q:'Q14', from:'01 Dec 2027',to:'29 Feb 2028',end:new Date(2028,1,29), rate:'10% p.a.',rc:'ten'},
+  {q:'Q15', from:'01 Mar 2028',to:'31 May 2028',end:new Date(2028,4,31), rate:'10% p.a.',rc:'ten'},
+  {q:'Q16', from:'01 Jun 2028',to:'31 Aug 2028',end:new Date(2028,7,31), rate:'10% p.a.',rc:'ten'},
+  {q:'Q17', from:'01 Sep 2028',to:'30 Nov 2028',end:new Date(2028,10,30),rate:'10% p.a.',rc:'ten'},
+  {q:'Q18', from:'01 Dec 2028',to:'28 Feb 2029',end:new Date(2029,1,28), rate:'10% p.a.',rc:'ten'},
+  {q:'Q19', from:'01 Mar 2029',to:'31 May 2029',end:new Date(2029,4,31), rate:'10% p.a.',rc:'ten'},
+  {q:'Q20', from:'01 Jun 2029',to:'31 Aug 2029',end:new Date(2029,7,31), rate:'10% p.a.',rc:'ten'},
+];
+
+function gQ(qs){const o=[];for(let y=2024;y<=2029;y++)qs.forEach(([m,d])=>o.push(new Date(y,m,d)));return o;}
+
+const PROJECTS = [
+  {id:'vrpl',    name:'VRPL',              freq:'Q', cls:'ev-q', chipCls:'on-q',  dot:'#378ADD', dates:gQ([[5,30],[8,30],[11,31],[2,31]])},
+  {id:'siruseri',name:'TNIHPL – Siruseri', freq:'SA',cls:'ev-sa',chipCls:'on-sa', dot:'#1D9E75', dates:gQ([[8,30],[2,31]])},
+  {id:'appl',    name:'APPL',              freq:'AP',cls:'ev-ap',chipCls:'on-ap', dot:'#D85A30', dates:APPL_SCHEDULE.map(a=>a.end)},
+  {id:'kepl',    name:'KEPL',              freq:'Q', cls:'ev-q', chipCls:'on-q',  dot:'#378ADD', dates:gQ([[5,30],[8,30],[11,31],[2,31]])},
+  {id:'tnihpl2', name:'TNIHPL – Phase 2',  freq:'SA',cls:'ev-sa',chipCls:'on-sa', dot:'#1D9E75', dates:gQ([[8,30],[2,31]])},
+  {id:'foxconn', name:'SIPCOT – Foxconn',  freq:'SA',cls:'ev-sa',chipCls:'on-sa', dot:'#1D9E75', dates:gQ([[8,30],[2,31]])},
+  {id:'wwh_gf',  name:'TNWWH Greenfield',  freq:'AN',cls:'ev-an',chipCls:'on-an', dot:'#BA7517', dates:gQ([[2,31]])},
+  {id:'wwh_rt',  name:'TNWWH Retrofit',    freq:'AN',cls:'ev-an',chipCls:'on-an', dot:'#BA7517', dates:gQ([[2,31]])},
+  {id:'wwh_p3',  name:'TNWWH Phase 3',     freq:'AN',cls:'ev-an',chipCls:'on-an', dot:'#BA7517', dates:gQ([[2,31]])},
+  {id:'wwh_p2',  name:'TNWWH Phase 2',     freq:'AN',cls:'ev-an',chipCls:'on-an', dot:'#BA7517', dates:gQ([[2,31]])},
+];
+
+let activeFilters = new Set(PROJECTS.map(p=>p.id));
+let curYear = TODAY.getFullYear(), curMonth = TODAY.getMonth(), activeTab = 'calendar';
+
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+function eventsOn(d){return PROJECTS.filter(p=>activeFilters.has(p.id)&&p.dates.some(dt=>sameDay(dt,d)));}
+
+// Build sidebar filters
+function buildFilters(){
+  const sec = document.getElementById('filterSection');
+  sec.innerHTML = '';
+  PROJECTS.forEach(p=>{
+    const btn = document.createElement('button');
+    btn.className = 'chip ' + p.chipCls;
+    btn.textContent = p.name;
+    btn.onclick = ()=>{
+      if(activeFilters.has(p.id)){activeFilters.delete(p.id); btn.className='chip';}
+      else{activeFilters.add(p.id); btn.className='chip '+p.chipCls;}
+      render();
+    };
+    sec.appendChild(btn);
+  });
+}
+
+function renderSummary(){
+  let overdue=0, soon=0;
+  const seen=new Set();
+  PROJECTS.forEach(p=>{
+    if(!activeFilters.has(p.id))return;
+    p.dates.forEach(dt=>{
+      const k=p.id+dt.toDateString();
+      if(seen.has(k))return; seen.add(k);
+      if(dt<TODAY) overdue++;
+      else{const d=Math.round((dt-TODAY)/86400000);if(d<=30)soon++;}
+    });
+  });
+  const monthSeen=new Set(); let mc=0;
+  PROJECTS.forEach(p=>{
+    if(!activeFilters.has(p.id))return;
+    p.dates.forEach(dt=>{
+      if(dt.getFullYear()===curYear&&dt.getMonth()===curMonth){
+        const k=p.id+dt.toDateString();
+        if(!monthSeen.has(k)){monthSeen.add(k);mc++;}
+      }
+    });
+  });
+  document.getElementById('sumOverdue').textContent = overdue;
+  document.getElementById('sumSoon').textContent = soon;
+  document.getElementById('sumMonth').textContent = mc;
+}
+
+function renderCalendar(){
+  document.getElementById('monthLabel').textContent = MONTHS[curMonth] + ' ' + curYear;
+  const wrap = document.getElementById('tab-calendar');
+  wrap.className = 'cal-wrap';
+
+  let html = `<div class="legend-row">
+    <div class="leg"><div class="leg-dot" style="background:#378ADD"></div>Quarterly</div>
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div>Semi-annual</div>
+    <div class="leg"><div class="leg-dot" style="background:#BA7517"></div>Annual</div>
+    <div class="leg"><div class="leg-dot" style="background:#D85A30"></div>APPL</div>
+  </div>
+  <div class="day-headers">`;
+  DAYS.forEach(d=>{ html+=`<div class="dh">${d}</div>`; });
+  html += `</div><div class="cal-grid">`;
+
+  const first = new Date(curYear,curMonth,1);
+  const last  = new Date(curYear,curMonth+1,0);
+  const pad   = first.getDay();
+  const total = Math.ceil((pad+last.getDate())/7)*7;
+
+  for(let i=0;i<total;i++){
+    const dayNum = i-pad+1;
+    const inMonth = dayNum>=1 && dayNum<=last.getDate();
+    if(!inMonth){ html+=`<div class="day-cell other-month"></div>`; continue; }
+    const date = new Date(curYear,curMonth,dayNum);
+    const evs  = eventsOn(date);
+    const isToday = sameDay(date,TODAY);
+    const isOver  = evs.length && date<TODAY;
+    let cls = 'day-cell';
+    if(isToday) cls+=' today';
+    if(isOver)  cls+=' has-overdue';
+    const numHtml = isToday
+      ? `<div class="day-num" style="display:flex;">${dayNum}</div>`
+      : `<div class="day-num">${dayNum}</div>`;
+    let evHtml = '';
+    evs.slice(0,3).forEach(p=>{ evHtml+=`<div class="ev ${p.cls}">${p.name}</div>`; });
+    if(evs.length>3) evHtml+=`<div class="ev-more">+${evs.length-3} more</div>`;
+    html += `<div class="${cls}">${numHtml}${evHtml}</div>`;
+  }
+  html += `</div>`;
+  wrap.innerHTML = html;
+}
+
+function renderUpcoming(){
+  const wrap = document.getElementById('tab-upcoming');
+  wrap.className = 'upcoming-wrap';
+  const items=[], seen=new Set();
+  PROJECTS.forEach(p=>{
+    if(!activeFilters.has(p.id))return;
+    p.dates.forEach(dt=>{
+      const k=p.id+dt.toDateString();
+      if(seen.has(k))return; seen.add(k);
+      items.push({p,dt});
+    });
+  });
+  items.sort((a,b)=>a.dt-b.dt);
+
+  const overdue   = items.filter(({dt})=>dt<TODAY);
+  const end30     = new Date(TODAY); end30.setDate(end30.getDate()+30);
+  const next30    = items.filter(({dt})=>dt>=TODAY&&dt<=end30);
+  const end90     = new Date(TODAY); end90.setDate(end90.getDate()+90);
+  const next90    = items.filter(({dt})=>dt>end30&&dt<=end90);
+  const later     = items.filter(({dt})=>dt>end90);
+
+  function card({p,dt},overdueCls=''){
+    const dLeft = Math.round((dt-TODAY)/86400000);
+    const isOv  = dt<TODAY;
+    const dateStr = dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    const freqLabel={'Q':'Quarterly','SA':'Semi-annual','AN':'Annual','AP':'APPL quarterly'}[p.freq]||'';
+    let badgeCls='badge-ok', badgeTxt=dLeft+'d away';
+    if(isOv){badgeCls='badge-overdue'; badgeTxt=Math.abs(dLeft)+'d overdue';}
+    else if(dLeft<=7){badgeCls='badge-soon'; badgeTxt='Due in '+dLeft+'d';}
+    else if(dLeft<=30){badgeCls='badge-soon'; badgeTxt=dLeft+'d away';}
+    return `<div class="evt-card ${overdueCls}">
+      <div class="evt-stripe" style="background:${p.dot}"></div>
+      <div class="evt-info">
+        <div class="evt-name">${p.name}</div>
+        <div class="evt-meta">${freqLabel} repayment</div>
+      </div>
+      <div class="evt-right">
+        <div class="evt-date">${dateStr}</div>
+        <span class="badge ${badgeCls}">${badgeTxt}</span>
+      </div>
+    </div>`;
+  }
+
+  let html='';
+  if(overdue.length){ html+=`<div class="section-group"><div class="group-label overdue-lbl">Overdue — ${overdue.length} due dates missed</div>${overdue.map(i=>card(i,'overdue-card')).join('')}</div>`; }
+  if(next30.length){ html+=`<div class="section-group"><div class="group-label">Due in next 30 days</div>${next30.map(i=>card(i)).join('')}</div>`; }
+  if(next90.length){ html+=`<div class="section-group"><div class="group-label">30–90 days</div>${next90.map(i=>card(i)).join('')}</div>`; }
+  if(later.length){ html+=`<div class="section-group"><div class="group-label">Later</div>${later.slice(0,24).map(i=>card(i)).join('')}</div>`; }
+  if(!items.length){ html=`<div class="empty-state">No projects selected.</div>`; }
+  wrap.innerHTML = html;
+}
+
+function renderAPPL(){
+  const wrap = document.getElementById('tab-appl');
+  wrap.className = 'appl-wrap';
+  let rows = '';
+  APPL_SCHEDULE.forEach(r=>{
+    const isPast    = r.end < TODAY;
+    const isCurrent = !isPast && r.end >= TODAY;
+    const cls = isPast?'appl-row past': isCurrent?'appl-row current':'appl-row';
+    rows += `<div class="${cls}">
+      <div class="appl-q">${r.q}</div>
+      <div class="appl-period">${r.from} – ${r.to}</div>
+      <div class="appl-date">${r.to}</div>
+      <div class="appl-rate rate-${r.rc}">${r.rate==='0%'?'— (0%)':r.rate}</div>
+    </div>`;
+  });
+  wrap.innerHTML = `
+    <div class="appl-table">
+      <div class="appl-thead">
+        <div>Quarter</div><div>Period</div><div>Due date</div><div style="text-align:right">Coupon</div>
+      </div>
+      ${rows}
+    </div>`;
+}
+
+function render(){
+  renderSummary();
+  if(activeTab==='calendar') renderCalendar();
+  if(activeTab==='upcoming') renderUpcoming();
+  if(activeTab==='appl')     renderAPPL();
+}
+
+function changeMonth(d){
+  curMonth+=d;
+  if(curMonth>11){curMonth=0;curYear++;}
+  if(curMonth<0){curMonth=11;curYear--;}
+  render();
+}
+function goToday(){ curYear=TODAY.getFullYear(); curMonth=TODAY.getMonth(); render(); }
+
+function switchTab(name, btn){
+  activeTab = name;
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  ['calendar','upcoming','appl'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===name?'block':'none';
+  });
+  document.getElementById('pageTitle').textContent = {calendar:'Calendar',upcoming:'Upcoming Reminders',appl:'APPL Coupon Schedule'}[name];
+  document.getElementById('monthNavBar').style.display = name==='calendar'?'flex':'none';
+  document.getElementById('mainScroll').scrollTop = 0;
+  render();
+}
+
+buildFilters();
+render();
+</script>
+</body>
+</html>
